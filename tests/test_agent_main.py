@@ -21,15 +21,15 @@ from geopolitical_news_agent import ALLOWED_FEEDS
 
 ARTICLE_HTML = "<html><body><article><p>Article text.</p></article></body></html>"
 ARTICLE_URL = "https://www.bbc.com/news/world-123"
-# The repeat from the 8 November live run, worded as the model wrote it in each section
-HASINA_KEY = (
-    "Bangladesh's Law Minister Md Asaduzzaman said Dhaka has requested India extradite ousted Prime Minister "
-    "Sheikh Hasina under the extradition treaty, calling her a convicted criminal. India has acknowledged the "
-    "requests but has not announced a decision, and says they are being examined under its established processes."
+# A repeat shaped like the one in the 8 November live run (invented story), worded differently in each section
+FERRY_KEY = (
+    "A neighbouring country's Transport Minister said it has asked India to restart the river ferry service "
+    "suspended two years ago, calling the route essential for traders. India has acknowledged the request but "
+    "has not announced a decision, and says it is being examined under its established processes."
 )
-HASINA_INDIA = (
-    "Bangladesh has formally asked India to extradite Sheikh Hasina, and India has not yet announced a decision "
-    "on the requests, which its Ministry of External Affairs says are being examined under established processes."
+FERRY_INDIA = (
+    "A neighbouring country has formally asked India to restart a suspended river ferry, and India has not yet "
+    "announced a decision on the request, which its Ministry of External Affairs says is being examined."
 )
 
 
@@ -1937,11 +1937,11 @@ def test_key_development_repeating_an_india_item_is_dropped(agent_module, monkey
         tmp_path: Pytest fixture giving a temporary directory for the eval report.
         caplog: Pytest fixture that captures log records.
     """
-    # Regression: the model put the Hasina extradition story in both sections, from one article
+    # Regression: the model put one story in both sections, from one article
     other_url = "https://www.bbc.com/news/world-456"
     final = briefing_message(
-        [(HASINA_KEY, f"{ARTICLE_URL}?at_medium=RSS"), ("Talks were held.", other_url)],
-        india=[(HASINA_INDIA, ARTICLE_URL)],
+        [(FERRY_KEY, f"{ARTICLE_URL}?at_medium=RSS"), ("Talks were held.", other_url)],
+        india=[(FERRY_INDIA, ARTICLE_URL)],
     )
     set_agent(monkeypatch, agent_module, final, fetched_urls=(ARTICLE_URL, other_url))
     report_path = tmp_path / "report.json"
@@ -1949,9 +1949,9 @@ def test_key_development_repeating_an_india_item_is_dropped(agent_module, monkey
         agent_module.main(["--report", str(report_path)])
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert [item["source_url"] for item in report["briefing"]["key_developments"]] == [other_url]
-    assert [item["claim"] for item in report["briefing"]["india"]] == [HASINA_INDIA]
-    assert [item["claim"] for item in report["dropped_india_repeats"]] == [HASINA_KEY]
-    assert "Law Minister" not in report["briefing_markdown"]
+    assert [item["claim"] for item in report["briefing"]["india"]] == [FERRY_INDIA]
+    assert [item["claim"] for item in report["dropped_india_repeats"]] == [FERRY_KEY]
+    assert "Transport Minister" not in report["briefing_markdown"]
     assert report["repeated_items"] == []
     assert "repeats an India item" in caplog.text
 
@@ -1987,7 +1987,7 @@ def test_different_story_from_the_same_article_is_kept(agent_module):
 
     briefing = SubmitBriefing(
         key_developments=[BriefingItem(claim="Delegates from forty countries held ceasefire talks in Geneva on Monday.", source_url=ARTICLE_URL)],
-        india=[BriefingItem(claim=HASINA_INDIA, source_url=ARTICLE_URL)],
+        india=[BriefingItem(claim=FERRY_INDIA, source_url=ARTICLE_URL)],
         fetch_notes=[],
     )
     kept, dropped = agent_module.drop_india_repeats(briefing)
