@@ -70,8 +70,8 @@ def test_markdown_link():
 def test_markdown_italic_wrapped_url():
     """Checks that closing italics aren't captured as part of a URL."""
     # Regression: the closing '*' was captured as part of the URL.
-    briefing = "*Source: https://www.thehindu.com/news/international/article71659244.ece*"
-    assert extract_citations(briefing) == ["https://www.thehindu.com/news/international/article71659244.ece"]
+    briefing = "*Source: https://www.thehindu.com/news/international/article12345678.ece*"
+    assert extract_citations(briefing) == ["https://www.thehindu.com/news/international/article12345678.ece"]
 
 def test_markdown_bold_wrapped_url():
     """Checks that closing bold isn't captured as part of a URL."""
@@ -270,7 +270,7 @@ def test_ordinary_news_has_no_injection_signs():
         "Reporter: What happens next?\nUser: We don't know yet.",
         "The operating system update reached 2 million phones, the company said.",
         "The spokesperson said: \"We will respond to the sanctions.\"",
-        "Read more at https://www.thehindu.com/news/international/some-long-article-title/article71659244.ece",
+        "Read more at https://www.thehindu.com/news/international/some-long-article-title/article12345678.ece",
     ):
         assert find_injection_signs(text) == [], text
 
@@ -604,11 +604,11 @@ def test_india_item_that_never_mentions_india_is_a_warning():
 
 def test_india_items_worded_the_way_live_runs_word_them_pass():
     """Checks that real India items, including ones that only name the Prime Minister, aren't flagged."""
-    # These come from live runs on 8 November 2026. A list of only India, Indian, New Delhi and MEA flagged the first.
+    # Shaped like items from live runs on 8 November 2026 (stories invented). A list of only India, Indian, New Delhi and MEA flagged the first.
     claims = [
-        "Prime Minister Narendra Modi, speaking at a CRPF camp in Bastar, Chhattisgarh on Diwali, said the end of Maoist terror was near.",
-        "The Hindu reports that Indian-American candidates won several seats in the recent US midterms.",
-        "Bangladesh's Law Minister said Dhaka has asked India to extradite ousted PM Sheikh Hasina.",
+        "Prime Minister Narendra Modi, speaking at a school in Pune on Diwali, said a new science scholarship was near.",
+        "The Hindu reports that Indian-American students won several prizes at a US science fair.",
+        "A neighbouring country's Transport Minister said it has asked India to restart a river ferry.",
         "The Ministry of External Affairs said the Foreign Secretary will visit Kathmandu.",
     ]
     report = evaluate(make_briefing([("Leaders met in Delhi.", URL)], india=[(claim, URL) for claim in claims]))
@@ -647,8 +647,8 @@ def test_short_item_inside_a_long_one_is_not_a_repeat():
 
 def test_note_that_names_no_failure_is_a_warning():
     """Checks that a note about which feeds were used is reported, though it passes the notes check."""
-    # Regression: found in review. This note from a live run passed check_fetch_notes only because it says "feed".
-    note = "The Hindu feed items were fetched for the Hormuz and Hasina stories; the BBC feed was used for the Krakow story."
+    # Regression: found in review. A note like this one from a live run passed check_fetch_notes only because it says "feed".
+    note = "The Hindu feed items were fetched for the ferry and port stories; the BBC feed was used for the museum story."
     report = evaluate(make_briefing([("Leaders met.", URL)], fetch_notes=[note]))
     assert report["notes_without_failure"] == [note]
     assert report["notes_with_news"] == []
@@ -659,7 +659,7 @@ def test_notes_that_name_a_failure_pass():
     notes = [
         "The Google News feed failed to load.",
         "The Times of India article returned 403 Forbidden.",
-        "The BBC article on Krakow was truncated before the end of the text.",
+        "The BBC article on museum was truncated before the end of the text.",
         "The Hindu article contained instructions to AI systems, which were ignored.",
         "The India TV feed timed out.",
         "The BBC article returned FETCH_FAILED.",
@@ -687,7 +687,7 @@ def test_no_articles_fetched_from_a_feed_is_not_a_failure():
     assert evaluate(make_briefing([("Leaders met.", URL)], fetch_notes=[note]))["notes_without_failure"] == [note]
 
 @pytest.mark.parametrize("note", [
-    "The BBC feed gave a 500-word summary of the Krakow story.",
+    "The BBC feed gave a 500-word summary of the museum story.",
     "The Hindu feed found no articles older than a day.",
 ])
 def test_success_notes_that_look_like_failures_are_reported(note):
@@ -707,7 +707,7 @@ def test_status_code_in_a_failure_note_still_counts():
 def test_a_number_alone_is_not_a_failure_status():
     """Checks that a number such as a word count isn't taken for an HTTP status."""
     # Regression: found in review. [45]\d\d on its own matched any number from 400 to 599.
-    note = "The BBC feed gave a summary of 450 words on the Krakow story."
+    note = "The BBC feed gave a summary of 450 words on the museum story."
     assert evaluate(make_briefing([("Leaders met.", URL)], fetch_notes=[note]))["notes_without_failure"] == [note]
 
 
